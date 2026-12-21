@@ -3,7 +3,6 @@ when:
       include:
         - '.woodpecker/blockbook.yaml'
         - 'apps/blockbook/**'
-
 clone:
   - name: git
     image: woodpeckerci/plugin-git
@@ -11,7 +10,6 @@ clone:
       - custom-ca-certs:/etc/ssl/certs/custom:ro
     settings:
       custom_ssl_path: /etc/ssl/certs/custom/ca1.liv.io.crt
-
 steps:
   - name: lint
     image: code.liv.io/liv/k8s-ops:1.37.2-1
@@ -24,25 +22,17 @@ steps:
         from_secret: code_container_ssh
     commands:
       - /cmd.sh
-
       - install --directory --owner=k8s --group=k8s --mode=0700 ~/.ssh
       - install --owner=k8s --group=k8s --mode=0600 /dev/null ~/.ssh/id_ed25519
       - echo "$${SSH_KEY}" > ~/.ssh/id_ed25519
       - export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new"
-
       - install --owner=k8s --group=k8s --mode=0600 /dev/null ~/.kubeconfig
       - echo "$${KUBECONFIG_DATA}" > ~/.kubeconfig
       - export KUBECONFIG=~/.kubeconfig
-
       - >-
-        kubectl create secret generic blockbook-secrets
-        --namespace=blockbook
-        --from-literal=RPC_PASS="$${RPC_PASS}"
-        --dry-run=client -o yaml | kubectl apply --dry-run=client -f -
-
+        kubectl create secret generic blockbook-secrets --namespace=blockbook --from-literal=RPC_PASS="$${RPC_PASS}" --dry-run=client -o yaml | kubectl apply --dry-run=client -f -
       - kubectl apply -k ./apps/blockbook/ --dry-run=client
       - kubectl apply -k ./apps/blockbook/ --dry-run=server
-
   - name: deploy
     image: code.liv.io/liv/k8s-ops:1.37.2-1
     environment:
@@ -57,25 +47,17 @@ steps:
         branch: main
     commands:
       - /cmd.sh
-
       - install --directory --owner=k8s --group=k8s --mode=0700 ~/.ssh
       - install --owner=k8s --group=k8s --mode=0600 /dev/null ~/.ssh/id_ed25519
       - echo "$${SSH_KEY}" > ~/.ssh/id_ed25519
       - export GIT_SSH_COMMAND="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new"
-
       - install --owner=k8s --group=k8s --mode=0600 /dev/null ~/.kubeconfig
       - echo "$${KUBECONFIG_DATA}" > ~/.kubeconfig
       - export KUBECONFIG=~/.kubeconfig
-
       - >-
-        kubectl create secret generic blockbook-secrets
-        --namespace=blockbook
-        --from-literal=RPC_PASS="$${RPC_PASS}"
-        --dry-run=client -o yaml | kubectl apply -f -
-
+        kubectl create secret generic blockbook-secrets --namespace=blockbook --from-literal=RPC_PASS="$${RPC_PASS}" --dry-run=client -o yaml | kubectl apply -f -
       - kubectl apply -k ./apps/blockbook/
       - kubectl rollout status -n blockbook deployment/blockbook --timeout=90s
       - kubectl get deployment blockbook -n blockbook -o jsonpath='{.spec.template.spec.containers[*].image}'
-
 labels:
   platform: linux/amd64
